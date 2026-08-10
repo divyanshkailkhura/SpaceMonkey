@@ -20,7 +20,7 @@ interface PostCardProps {
 
 export function PostCard({ post, onVote, onDelete, onTagClick, disabled }: PostCardProps) {
   return (
-    <Card className="border-purple-800/20 bg-card/50 backdrop-blur-sm">
+    <Card className="group/card cursor-pointer border-purple-800/20 bg-card/50 backdrop-blur-sm">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
@@ -31,7 +31,11 @@ export function PostCard({ post, onVote, onDelete, onTagClick, disabled }: PostC
               </Avatar>
             </Link>
             <div>
-              <CardTitle className="text-lg">{post.title}</CardTitle>
+              <CardTitle className="text-lg">
+                <Link href={`/community/${post.id}`} className="transition-colors group-hover/card:text-purple-400">
+                  {post.title}
+                </Link>
+              </CardTitle>
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Link href={`/profile/${post.author.id}`} className="hover:text-white">
                   {post.author.name}

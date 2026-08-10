@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { usePageTitle } from "@/lib/page-title";
@@ -22,7 +22,7 @@ interface CommunityData {
   createdAt: string;
   memberCount: number;
   postCount: number;
-  userMembership: { role: string; joinedAt: string } | null;
+  userMembership: { role: "MEMBER" | "MODERATOR"; joinedAt: string } | null;
 }
 
 export default function CommunityPage() {
@@ -39,28 +39,39 @@ export default function CommunityPage() {
   const [error, setError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
 
+  const hasLoadedRef = useRef(false);
+  const initialPostLoadRef = useRef(true);
+
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   const fetchCommunity = useCallback(async () => {
     try {
-      const data = await api.get<CommunityData>(`/api/communities/${slug}`);
+      const data = await api.get<CommunityData>(`/api/communities/${encodeURIComponent(slug)}`);
       setCommunity(data);
+      setError(null);
+      hasLoadedRef.current = true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Community not found");
+      if (!hasLoadedRef.current) {
+        setError(e instanceof Error ? e.message : "Community not found");
+      }
+      console.error("Failed to fetch community:", e);
     } finally {
       setLoadingComm(false);
     }
   }, [slug]);
 
   const fetchPosts = useCallback(async () => {
-    setLoadingPosts(true);
+    if (initialPostLoadRef.current) {
+      setLoadingPosts(true);
+    }
     try {
-      const res = await fetch(`/api/posts?communityId=${encodeURIComponent(slug)}`);
-      const json = await res.json();
-      setPosts(json.data);
-    } catch {
+      const data = await api.get<PostData[]>(`/api/posts?communityId=${encodeURIComponent(slug)}`);
+      setPosts(data);
+    } catch (e) {
+      console.error("Failed to fetch posts:", e);
     } finally {
       setLoadingPosts(false);
+      initialPostLoadRef.current = false;
     }
   }, [slug]);
 
@@ -69,30 +80,31 @@ export default function CommunityPage() {
     fetchPosts();
   }, [fetchCommunity, fetchPosts]);
 
-  const handleJoinToggle = async () => {
+  const handleJoinToggle = useCallback(async () => {
     if (!session) {
       router.push("/auth");
       return;
     }
     setJoining(true);
     try {
-      const result = await api.post<{ joined: boolean }>(`/api/communities/${slug}/join`);
+      const result = await api.post<{ joined: boolean }>(`/api/communities/${encodeURIComponent(slug)}/join`);
       setCommunity((prev) =>
         prev
           ? {
               ...prev,
               memberCount: prev.memberCount + (result.joined ? 1 : -1),
-              userMembership: result.joined ? { role: "MEMBER", joinedAt: new Date().toISOString() } : null,
+              userMembership: result.joined ? { role: "MEMBER" as const, joinedAt: new Date().toISOString() } : null,
             }
           : prev
       );
-    } catch {
+    } catch (e) {
+      console.error("Failed to join/leave community:", e);
     } finally {
       setJoining(false);
     }
-  };
+  }, [session, router, slug]);
 
-  const handleVote = async (postId: string, type: "UP" | "DOWN") => {
+  const handleVote = useCallback(async (postId: string, type: "UP" | "DOWN") => {
     if (!session) return;
     const prev = posts.find((p) => p.id === postId);
     if (!prev) return;
@@ -124,32 +136,30 @@ export default function CommunityPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type }),
       });
-      if (!res.ok && res.status !== 409) {
-        setPosts((prevPosts) =>
-          prevPosts.map((p) =>
-            p.id === postId ? { ...p, score: p.score - delta, userVote: oldVote } : p
-          )
-        );
-      }
       if (res.status === 409) {
         fetchPosts();
+        return;
       }
-    } catch {
+      if (!res.ok) throw new Error("Vote failed");
+    } catch (e) {
+      console.error("Failed to vote:", e);
       setPosts((prevPosts) =>
         prevPosts.map((p) =>
           p.id === postId ? { ...p, score: p.score - delta, userVote: oldVote } : p
         )
       );
     }
-  };
+  }, [session, posts, fetchPosts]);
 
-  const handleDelete = async (postId: string) => {
+  const handleDelete = useCallback(async (postId: string) => {
     try {
       await api.delete(`/api/posts/${postId}`);
       setPosts((prev) => prev.filter((p) => p.id !== postId));
       fetchCommunity();
-    } catch {}
-  };
+    } catch (e) {
+      console.error("Failed to delete post:", e);
+    }
+  }, [fetchCommunity]);
 
   if (loadingComm) {
     return (
