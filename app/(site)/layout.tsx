@@ -11,8 +11,11 @@ const title = "SpaceMonkey: star map and observing log for stargazers"
 const description =
   "See the real sky over any place on Earth, log what you observed and compare notes with other stargazers. The map needs no account."
 
+// Link previews need an absolute address. Render sets RENDER_EXTERNAL_URL to the service's public one.
+const siteUrl = process.env.RENDER_EXTERNAL_URL || process.env.NEXTAUTH_URL
+
 export const metadata: Metadata = {
-  metadataBase: process.env.NEXTAUTH_URL ? new URL(process.env.NEXTAUTH_URL) : undefined,
+  metadataBase: siteUrl ? new URL(siteUrl) : undefined,
   title,
   description,
   icons: { icon: { url: "/favicon.svg", type: "image/svg+xml" } },
