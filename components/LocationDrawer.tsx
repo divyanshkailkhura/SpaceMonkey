@@ -1,4 +1,8 @@
 import React from "react";
+import { ChevronDown, LocateFixed } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import type { ObserverLocation } from "../types";
 
 interface LocationDrawerProps {
@@ -55,12 +59,9 @@ export const LocationDrawer: React.FC<LocationDrawerProps> = ({
   return (
     <aside
       id="location-drawer"
-      className="fixed top-36 left-6 z-40 w-[90vw] sm:w-[340px] max-w-[90vw] space-y-6 rounded-2xl border border-slate-600/50 bg-slate-900/85 px-6 py-7 backdrop-blur-md shadow-xl"
+      aria-label="Observing place"
+      className="sky-panel absolute top-20 left-3 z-40 w-[calc(100%-1.5rem)] space-y-5 p-5 sm:left-6 sm:w-[340px]"
     >
-      <header className="text-lg font-semibold text-slate-100 truncate">
-        Observer – {location.name}
-      </header>
-
       <form
         className="flex gap-2"
         onSubmit={(e) => {
@@ -68,105 +69,75 @@ export const LocationDrawer: React.FC<LocationDrawerProps> = ({
           onCitySearch();
         }}
       >
-        <input
+        <Input
           value={cityQuery}
           onChange={(e) => onCityQueryChange(e.target.value)}
-          placeholder="Type city name..."
-          aria-label="City name"
-          autoComplete="city"
-          className="ui-input flex-1"
+          placeholder="Find a city"
+          aria-label="Find a city"
+          autoComplete="off"
         />
-        <button
-          type="submit"
-          disabled={citySearching}
-          className="flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-700 hover:cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {citySearching ? (
-            <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-          ) : (
-            "Go"
-          )}
-        </button>
+        <Button type="submit" disabled={citySearching || !cityQuery.trim()}>
+          {citySearching ? "Finding…" : "Find"}
+        </Button>
       </form>
 
-      <div className="space-y-1">
-        <label className="text-xs text-slate-300" htmlFor="location-name">
-          Custom label
-        </label>
-        <input
-          id="location-name"
-          name="name"
-          value={location.name}
-          onChange={onFieldChange}
-          className="ui-input"
-        />
-      </div>
+      <Button type="button" variant="outline" className="w-full" onClick={onUseGeolocation} disabled={geolocating}>
+        <LocateFixed /> {geolocating ? "Finding you…" : "Use my position"}
+      </Button>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-1">
-          <label className="text-xs text-slate-300" htmlFor="location-latitude">
-            Latitude
-          </label>
-          <input
-            id="location-latitude"
-            type="number"
-            step="0.0001"
-            min={-90}
-            max={90}
-            name="latitude"
-            value={location.latitude}
-            onChange={onFieldChange}
-            onBlur={handleLatBlur}
-            className="ui-input"
-            placeholder="-90 to 90"
-          />
+      <details className="group border-t pt-2">
+        <summary className="flex min-h-11 list-none items-center justify-between">
+          Enter coordinates
+          <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="mt-2 grid grid-cols-2 gap-4">
+          <div className="col-span-2 space-y-2">
+            <Label htmlFor="location-name">Name of the place</Label>
+            <Input id="location-name" name="name" value={location.name} onChange={onFieldChange} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="location-latitude">Latitude</Label>
+            <Input
+              id="location-latitude"
+              type="number"
+              step="0.0001"
+              min={-90}
+              max={90}
+              name="latitude"
+              value={location.latitude}
+              onChange={onFieldChange}
+              onBlur={handleLatBlur}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="location-longitude">Longitude</Label>
+            <Input
+              id="location-longitude"
+              type="number"
+              step="0.0001"
+              min={-180}
+              max={180}
+              name="longitude"
+              value={location.longitude}
+              onChange={onFieldChange}
+              onBlur={handleLngBlur}
+            />
+          </div>
+          <div className="col-span-2 space-y-2">
+            <Label htmlFor="location-altitude">Altitude in metres</Label>
+            <Input
+              id="location-altitude"
+              type="number"
+              step="1"
+              min={-500}
+              max={10000}
+              name="altitude"
+              value={location.altitude}
+              onChange={onFieldChange}
+            />
+          </div>
         </div>
-        <div className="space-y-1">
-          <label className="text-xs text-slate-300" htmlFor="location-longitude">
-            Longitude
-          </label>
-          <input
-            id="location-longitude"
-            type="number"
-            step="0.0001"
-            min={-180}
-            max={180}
-            name="longitude"
-            value={location.longitude}
-            onChange={onFieldChange}
-            onBlur={handleLngBlur}
-            className="ui-input"
-            placeholder="-180 to 180"
-          />
-        </div>
-      </div>
-
-      <div className="space-y-1">
-        <label className="text-xs text-slate-300" htmlFor="location-altitude">
-          Altitude (m)
-        </label>
-        <input
-          id="location-altitude"
-          type="number"
-          step="1"
-          min={-500}
-          max={10000}
-          name="altitude"
-          value={location.altitude}
-          onChange={onFieldChange}
-          className="ui-input"
-          placeholder="10"
-        />
-      </div>
-
-      <button
-        onClick={onUseGeolocation}
-        disabled={geolocating}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600/80 py-2 text-sm font-medium text-slate-100 transition hover:bg-indigo-600 hover:cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <span aria-hidden="true">📡</span>
-        {geolocating ? "Detecting position..." : "Use Current Position"}
-      </button>
+      </details>
     </aside>
   );
 };

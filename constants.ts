@@ -76,43 +76,44 @@ export const DATA_SOURCES: Array<{
 export const CONTROL_BUTTONS: Array<{
   label: string;
   img: string;
-  attr: string;
+  /** Engine properties switched together; the first one says whether the layer is on. */
+  attrs: string[];
   getModule: (core: StelCore) => StelCore["dsos"] | undefined;
 }> = [
   {
     label: "Constellations",
     img: "/static/imgs/symbols/btn-cst-lines.svg",
-    attr: "visible",
+    attrs: ["lines_visible", "labels_visible"],
     getModule: (core) => core.constellations,
   },
   {
     label: "Atmosphere",
     img: "/static/imgs/symbols/btn-atmosphere.svg",
-    attr: "visible",
+    attrs: ["visible"],
     getModule: (core) => core.atmosphere,
   },
   {
     label: "Landscape",
     img: "/static/imgs/symbols/btn-landscape.svg",
-    attr: "visible",
+    attrs: ["visible"],
     getModule: (core) => core.landscapes,
   },
   {
     label: "Azimuth grid",
     img: "/static/imgs/symbols/btn-azimuthal-grid.svg",
-    attr: "visible",
+    attrs: ["visible"],
     getModule: (core) => core.lines?.azimuthal,
   },
   {
     label: "Equator grid",
     img: "/static/imgs/symbols/btn-equatorial-grid.svg",
-    attr: "visible",
+    attrs: ["visible"],
     getModule: (core) => core.lines?.equatorial,
   },
   {
     label: "Deep-sky",
     img: "/static/imgs/symbols/btn-nebulae.svg",
-    attr: "visible",
+    attrs: ["visible"],
     getModule: (core) => core.dsos,
   },
 ];

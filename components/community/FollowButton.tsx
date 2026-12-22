@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
-import { UserPlus, UserMinus, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
 
 interface FollowButtonProps {
@@ -38,23 +37,13 @@ export function FollowButton({ userId, initialFollowing, onToggle }: FollowButto
 
   return (
     <Button
-      variant={following ? "outline" : "default"}
+      variant={following ? "ghost" : "outline"}
       size="sm"
       onClick={handleClick}
       disabled={loading}
-      className="gap-1"
+      aria-pressed={following}
     >
-      {loading ? (
-        <Loader2 className="h-3 w-3 animate-spin" />
-      ) : following ? (
-        <>
-          <UserMinus className="h-3 w-3" /> Unfollow
-        </>
-      ) : (
-        <>
-          <UserPlus className="h-3 w-3" /> Follow
-        </>
-      )}
+      {following ? "Unfollow" : "Follow"}
     </Button>
   );
 }

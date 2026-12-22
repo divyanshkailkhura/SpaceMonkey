@@ -8,11 +8,14 @@
  * visibility toggle (`.visible`) and a data-source host (`.addDataSource`).
  */
 
+/** Angles are in radians, `elevation` in metres, `utc` in modified Julian days. */
 export interface StelObserver {
   latitude: number;
   longitude: number;
-  altitude: number;
-  location_name: string;
+  elevation: number;
+  utc: number;
+  /** Height of the view above the horizon. */
+  pitch: number;
 }
 
 export interface StelModule {
@@ -23,6 +26,8 @@ export interface StelModule {
 
 export interface StelObject {
   designations?: () => string[];
+  /** Source record; `types` runs from the most to the least specific type code. */
+  jsonData?: { types?: string[] };
   getEnglishName?: () => string;
   getNameI18n?: () => string;
   getType?: () => string;
@@ -53,10 +58,12 @@ export interface StelCore {
 
 export interface StelEngine {
   core: StelCore;
-  setFont: (name: string, url: string, scale: number) => void;
+  setFont: (name: string, url: string, scale: number) => Promise<void>;
   change: (cb: (obj: any, attr: string) => void) => void;
   convertFrame: (observer: StelObserver, from: string, to: string, v: any) => any;
   c2s: (v: any) => [number, number, number];
+  /** Turns a type code such as "Moo" into words. */
+  otypeToStr?: (code: string) => string;
   anp: (v: number) => number;
   anpm: (v: number) => number;
 }

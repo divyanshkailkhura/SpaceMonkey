@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback, useRef } from "react"
 import { useRouter } from "next/navigation"
-import { Users } from "lucide-react"
 import {
   CommandDialog,
   CommandInput,
@@ -11,8 +10,8 @@ import {
   CommandGroup,
   CommandItem,
 } from "@/components/ui/command"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { getInitials } from "@/lib/post-utils"
+import { PersonAvatar } from "@/components/PersonAvatar"
+import { StarMark } from "@/components/StarMark"
 
 interface CommunityResult {
   id: string
@@ -95,17 +94,17 @@ export function CommandSearch() {
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
       <CommandInput
-        placeholder="Search communities and users..."
+        placeholder="Search communities and people"
         value={query}
         onValueChange={setQuery}
       />
       <CommandList>
-        {isEmpty && <CommandEmpty>No results found.</CommandEmpty>}
+        {isEmpty && <CommandEmpty>Nothing matches “{query}”.</CommandEmpty>}
         {!query.trim() && (
-          <CommandEmpty>Type to search communities and users...</CommandEmpty>
+          <CommandEmpty>Type a name to find communities and people.</CommandEmpty>
         )}
         {loading && !hasCommunities && !hasUsers && (
-          <CommandEmpty>Searching...</CommandEmpty>
+          <CommandEmpty>Searching…</CommandEmpty>
         )}
 
         {hasCommunities && (
@@ -119,12 +118,12 @@ export function CommandSearch() {
                   router.push(`/c/${c.slug}`)
                 }}
               >
-                <Users className="h-4 w-4 text-purple-400 shrink-0" />
+                <span className="size-9 shrink-0 overflow-hidden rounded-sm"><StarMark seed={c.slug} /></span>
                 <div className="flex flex-col min-w-0">
-                  <span className="text-sm font-medium">c/{c.displayName}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {c.memberCount} members &middot; {c.postCount} posts
-                    {c.joined && " \u00b7 Joined"}
+                  <span className="text-base">{c.displayName}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {c.memberCount} members, {c.postCount} posts
+                    {c.joined && ", joined"}
                   </span>
                 </div>
               </CommandItem>
@@ -133,7 +132,7 @@ export function CommandSearch() {
         )}
 
         {hasUsers && (
-          <CommandGroup heading="Users">
+          <CommandGroup heading="People">
             {users.map((u) => (
               <CommandItem
                 key={u.id}
@@ -143,15 +142,12 @@ export function CommandSearch() {
                   router.push(`/profile/${u.id}`)
                 }}
               >
-                <Avatar className="h-6 w-6 shrink-0">
-                  <AvatarImage src={u.avatarUrl ?? "/placeholder.svg"} />
-                  <AvatarFallback>{getInitials(u.name)}</AvatarFallback>
-                </Avatar>
+                <PersonAvatar person={u} className="size-9 rounded-sm" />
                 <div className="flex flex-col min-w-0">
-                  <span className="text-sm font-medium">{u.name}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {u.postCount} posts &middot; {u.followerCount} followers
-                    {u.isFollowing && " \u00b7 Following"}
+                  <span className="text-base">{u.name}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {u.postCount} posts, {u.followerCount} followers
+                    {u.isFollowing && ", following"}
                   </span>
                 </div>
               </CommandItem>

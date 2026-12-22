@@ -14,8 +14,10 @@ export function getObjectName(obj: StelObject | null | undefined): string {
   }
 }
 
-function getTypeDetail(obj: StelObject): ObjectDetail {
-  return { key: "Type", value: obj.getType?.() || obj.getObjectType?.() || "Unknown" };
+function getTypeDetail(obj: StelObject, stel: StelEngine): ObjectDetail | null {
+  const code = obj.jsonData?.types?.[0];
+  const type = (code && stel.otypeToStr?.(code)) || obj.getType?.() || obj.getObjectType?.();
+  return type ? { key: "Type", value: type } : null;
 }
 
 function getMagnitudeDetail(obj: StelObject, stel: StelEngine): ObjectDetail | null {
@@ -32,8 +34,9 @@ function getCoordinateDetails(obj: StelObject, stel: StelEngine): ObjectDetail[]
   try {
     const converted = stel.convertFrame(stel.core.observer, "ICRF", "CIRS", radec);
     const spherical = stel.c2s(converted);
-    const ra = stel.anp(spherical[0]);
-    const dec = stel.anpm(spherical[1]);
+    // The engine works in radians.
+    const ra = (stel.anp(spherical[0]) * 12) / Math.PI;
+    const dec = (stel.anpm(spherical[1]) * 180) / Math.PI;
 
     const raHours = Math.floor(ra);
     const raMinutes = Math.floor((ra % 1) * 60);
@@ -43,7 +46,7 @@ function getCoordinateDetails(obj: StelObject, stel: StelEngine): ObjectDetail[]
 
     return [
       {
-        key: "Right Ascension",
+        key: "Right ascension",
         value: `${String(raHours).padStart(2, "0")}h ${String(raMinutes).padStart(2, "0")}m`,
       },
       {
@@ -57,12 +60,21 @@ function getCoordinateDetails(obj: StelObject, stel: StelEngine): ObjectDetail[]
   }
 }
 
+const KM_PER_AU = 149_597_871;
+const AU_PER_LIGHT_YEAR = 63_241;
+
+/** The engine gives distances in astronomical units. */
+function formatDistance(au: number): string {
+  if (au < 0.1) return `${Math.round(au * KM_PER_AU).toLocaleString("en-US")} km`;
+  if (au < 1000) return `${au.toFixed(2)} AU`;
+  const lightYears = au / AU_PER_LIGHT_YEAR;
+  return `${lightYears.toLocaleString("en-US", { maximumFractionDigits: lightYears < 100 ? 1 : 0 })} light-years`;
+}
+
 function getDistanceDetail(obj: StelObject): ObjectDetail | null {
   const distance = obj.getInfo?.("distance");
   if (distance === undefined || distance === null) return null;
-  if (distance > 1000) return { key: "Distance", value: `${(distance / 1000).toFixed(1)} kpc` };
-  if (distance > 1) return { key: "Distance", value: `${distance.toFixed(1)} pc` };
-  return { key: "Distance", value: `${(distance * 206265).toFixed(0)} AU` };
+  return { key: "Distance", value: formatDistance(distance) };
 }
 
 function getConstellationDetail(obj: StelObject): ObjectDetail | null {
@@ -75,9 +87,9 @@ function getAlternateNamesDetail(obj: StelObject): ObjectDetail | null {
   if (!designations || designations.length <= 1) return null;
   const altNames = designations
     .slice(1, 3)
-    .map((d) => d.replace(/^NAME /, ""))
+    .map((d) => d.replace(/^(NAME|\*+) /, ""))
     .join(", ");
-  return altNames ? { key: "Also Known As", value: altNames } : null;
+  return altNames ? { key: "Also known as", value: altNames } : null;
 }
 
 /**
@@ -93,7 +105,7 @@ export function getObjectDetails(
 
   try {
     const details: Array<ObjectDetail | null> = [
-      getTypeDetail(obj),
+      getTypeDetail(obj, stel),
       getMagnitudeDetail(obj, stel),
       ...getCoordinateDetails(obj, stel),
       getDistanceDetail(obj),

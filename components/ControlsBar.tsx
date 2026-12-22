@@ -9,7 +9,7 @@ interface ControlsBarProps {
 
 export const ControlsBar: React.FC<ControlsBarProps> = ({ stel }) => (
   <div
-    className="fixed bottom-6 right-6 z-40 grid grid-cols-3 gap-4 rounded-3xl border border-slate-600/40 bg-slate-900/70 p-5 backdrop-blur-md shadow-xl"
+    className="sky-panel absolute inset-x-3 bottom-3 z-40 flex gap-0.5 p-1 sm:inset-x-auto sm:right-1/2 sm:bottom-6 sm:translate-x-1/2"
     role="toolbar"
     aria-label="Sky layer controls"
   >
@@ -18,7 +18,7 @@ export const ControlsBar: React.FC<ControlsBarProps> = ({ stel }) => (
         key={button.label}
         label={button.label}
         img={button.img}
-        attr={button.attr}
+        attrs={button.attrs}
         obj={button.getModule(stel.core)}
       />
     ))}

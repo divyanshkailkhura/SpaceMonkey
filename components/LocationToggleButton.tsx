@@ -1,4 +1,6 @@
 import React from "react";
+import { ChevronDown, MapPin } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface LocationToggleButtonProps {
   open: boolean;
@@ -12,14 +14,14 @@ export const LocationToggleButton: React.FC<LocationToggleButtonProps> = ({
   onToggle,
 }) => (
   <button
+    type="button"
     onClick={onToggle}
     aria-expanded={open}
     aria-controls="location-drawer"
-    aria-label={open ? "Hide location panel" : "Show location panel"}
-    className="fixed top-24 left-6 z-50 flex items-center gap-2 rounded-full bg-indigo-600/90 px-4 py-2 text-sm font-medium text-white shadow-lg transition hover:bg-indigo-700 hover:cursor-pointer backdrop-blur-md"
+    className="sky-panel absolute top-3 left-3 z-40 flex h-13 max-w-[calc(100%-6rem)] items-center gap-3 px-4 transition-colors hover:bg-accent sm:top-4 sm:left-6"
   >
-    <span>{open ? "Hide" : "Location"}</span>
-    <span aria-hidden="true">•</span>
-    <span className="truncate max-w-[120px]">{locationName}</span>
+    <MapPin className="size-4 shrink-0 text-mark" aria-hidden />
+    <span className="truncate">Sky over {locationName.split(",")[0] || "your place"}</span>
+    <ChevronDown className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")} aria-hidden />
   </button>
 );

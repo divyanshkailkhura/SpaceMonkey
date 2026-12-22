@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Plus } from "lucide-react";
+import { LoadingRows } from "@/components/Notes";
+import { CommunityRow } from "@/components/community/CommunityRow";
 import { api } from "@/lib/api";
 
 interface CommunitySummary {
@@ -20,6 +20,8 @@ interface CommunitySidebarProps {
   onCreateClick: () => void;
 }
 
+const SHOWN = 6;
+
 export function CommunitySidebar({ onCreateClick }: CommunitySidebarProps) {
   const [communities, setCommunities] = useState<CommunitySummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,44 +34,20 @@ export function CommunitySidebar({ onCreateClick }: CommunitySidebarProps) {
   }, []);
 
   return (
-    <Card className="border-purple-800/20 bg-card/50 backdrop-blur-sm">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>Communities</CardTitle>
-        <Button variant="ghost" size="icon" onClick={onCreateClick} title="Create a community">
-          <Plus className="h-4 w-4" />
+    <section aria-labelledby="communities-h">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 id="communities-h" className="text-2xl">Communities</h2>
+        <Button variant="ghost" size="sm" onClick={onCreateClick}>
+          <Plus /> Start one
         </Button>
-      </CardHeader>
-      <CardContent>
-        {loading ? (
-          <div className="space-y-3">
-            <div className="h-10 w-full animate-pulse rounded-lg bg-slate-800" />
-            <div className="h-10 w-full animate-pulse rounded-lg bg-slate-800" />
-            <div className="h-10 w-full animate-pulse rounded-lg bg-slate-800" />
-          </div>
-        ) : communities.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No communities yet. <Button variant="link" className="p-0 h-auto" onClick={onCreateClick}>Create the first one!</Button>
-          </p>
-        ) : (
-          <div className="space-y-2">
-            {communities.map((c) => (
-              <Link
-                key={c.id}
-                href={`/c/${c.slug}`}
-                className="flex items-center gap-3 rounded-lg p-2 transition hover:bg-purple-500/10"
-              >
-                <Users className="h-4 w-4 text-purple-400 shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium truncate">c/{c.displayName}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {c.memberCount} members · {c.postCount} posts
-                  </p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      </div>
+      {loading ? (
+        <LoadingRows rows={3} />
+      ) : communities.length === 0 ? (
+        <p className="border-t py-5 text-muted-foreground">No communities yet. Start the first one.</p>
+      ) : (
+        communities.slice(0, SHOWN).map((c) => <CommunityRow key={c.id} community={c} />)
+      )}
+    </section>
   );
 }

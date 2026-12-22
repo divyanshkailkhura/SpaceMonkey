@@ -61,19 +61,19 @@ export function CreatePostDialog({ open, onOpenChange, onPostCreated, communityI
       resetForm()
       onPostCreated()
     } catch (e) {
-      setCreateError(e instanceof Error ? e.message : "Failed to create post")
+      setCreateError(e instanceof Error ? e.message : "The post was not published. Try again.")
     } finally {
       setCreating(false)
     }
   }
 
   const titleText = communityName
-    ? `Create Post in c/${communityName}`
-    : "Create New Post"
+    ? `Post in ${communityName}`
+    : "Write a post"
 
   const descText = communityName
-    ? "Share your thoughts with the community."
-    : "Share your astronomy experiences, questions, or discoveries."
+    ? "Members of this community will see it."
+    : "An observation, a question, a photograph's story: anything about the sky."
 
   return (
     <Dialog open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) resetForm() }}>
@@ -82,19 +82,19 @@ export function CreatePostDialog({ open, onOpenChange, onPostCreated, communityI
           <DialogTitle>{titleText}</DialogTitle>
           <DialogDescription>{descText}</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 py-4">
+        <div className="grid gap-5">
           <div className="space-y-2">
             <Label htmlFor="create-title">Title</Label>
-            <Input id="create-title" placeholder="Enter a descriptive title" value={title} onChange={(e) => setTitle(e.target.value)} />
+            <Input id="create-title" placeholder="Saturn through a 6-inch reflector" value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="create-content">Content</Label>
-            <Textarea id="create-content" placeholder="Share your thoughts..." className="min-h-[150px]" value={content} onChange={(e) => setContent(e.target.value)} />
+            <Label htmlFor="create-content">Post</Label>
+            <Textarea id="create-content" placeholder="What you saw, where from, and with what" className="min-h-[150px]" value={content} onChange={(e) => setContent(e.target.value)} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="create-category">Category</Label>
             <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger>
+              <SelectTrigger id="create-category">
                 <SelectValue placeholder="Select a category" />
               </SelectTrigger>
               <SelectContent>
@@ -105,16 +105,16 @@ export function CreatePostDialog({ open, onOpenChange, onPostCreated, communityI
             </Select>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="create-tags">Tags (comma-separated)</Label>
-            <Input id="create-tags" placeholder="Galaxy, Astrophotography" value={tags} onChange={(e) => setTags(e.target.value)} />
+            <Label htmlFor="create-tags">Tags, separated by commas</Label>
+            <Input id="create-tags" placeholder="saturn, reflector" value={tags} onChange={(e) => setTags(e.target.value)} />
           </div>
         </div>
         {createError && (
-          <p className="text-sm text-red-500 text-center">{createError}</p>
+          <p role="alert" className="text-destructive">{createError}</p>
         )}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleSubmit} disabled={creating}>{creating ? "Posting..." : "Post"}</Button>
+          <Button onClick={handleSubmit} disabled={creating || !title.trim() || !content.trim()}>{creating ? "Publishing…" : "Publish post"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

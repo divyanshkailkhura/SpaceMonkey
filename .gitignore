@@ -56,3 +56,6 @@ data-seed/
 /.agents/
 /.windsurf/
 skills-lock.json
+
+# design skill working files
+/.taste-skill/

@@ -1,136 +1,137 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { useSession, signOut } from "next-auth/react"
+import { LogOut, Menu, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { Logo } from "@/components/Logo"
+import { MoonGlyph } from "@/components/MoonGlyph"
+import { PersonAvatar } from "@/components/PersonAvatar"
 import { ThemeToggle } from "@/components/theme-toggle"
-import { Menu, Telescope, LogOut, User, Search } from "lucide-react"
+import { cn } from "@/lib/utils"
+
+const PUBLIC_LINKS = [
+  { name: "Star map", href: "/map" },
+  { name: "Community", href: "/community" },
+  { name: "Events", href: "/events" },
+  { name: "Discover", href: "/search" },
+]
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
-  const { data: session } = useSession()
+  const [now, setNow] = useState<Date | null>(null)
+  const { data: session, status } = useSession()
+  const pathname = usePathname()
+  useEffect(() => setNow(new Date()), [])
 
-  const navigation = [
-    { name: "Star Map", href: "/map" },
-    { name: "Events", href: "/events" },
-    { name: "Discover", href: "/search" },
-  ]
+  const user = session?.user
+  const links = user ? [{ name: "Tonight", href: "/home" }, ...PUBLIC_LINKS] : PUBLIC_LINKS
+  const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
 
   const openSearch = () => {
-    const isMac = navigator.platform.toUpperCase().includes("MAC")
-    document.dispatchEvent(
-      new KeyboardEvent("keydown", {
-        key: "k",
-        metaKey: isMac,
-        ctrlKey: !isMac,
-        bubbles: true,
-      })
-    )
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true }))
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-purple-800/20 bg-background/80 backdrop-blur-md">
-      <div className="container mx-auto flex h-16 items-center justify-between px-4">
-        <Link href="/" className="flex items-center space-x-2">
-          <Telescope className="h-8 w-8 text-purple-500" />
-          <span className="text-xl font-bold bg-gradient-to-r from-purple-400 to-blue-500 bg-clip-text text-transparent">
-            SpaceMonkey
-          </span>
+    <header className="sticky top-0 z-50 w-full border-b bg-background">
+      <div className="mx-auto flex h-16 max-w-[1360px] items-center gap-8 px-5 sm:px-10">
+        <Link href={user ? "/home" : "/"} className="flex min-h-11 items-center" aria-label="SpaceMonkey home">
+          <Logo />
         </Link>
 
-        <nav className="hidden md:flex items-center space-x-6">
-          {navigation.map((item) => (
+        <nav aria-label="Main" className="hidden h-full items-stretch gap-7 lg:flex">
+          {links.map((item) => (
             <Link
-              key={item.name}
+              key={item.href}
               href={item.href}
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              aria-current={isCurrent(item.href) ? "page" : undefined}
+              className={cn(
+                "-mb-px flex items-center border-b-2 border-transparent text-muted-foreground transition-colors hover:text-foreground",
+                isCurrent(item.href) && "border-mark text-foreground"
+              )}
             >
               {item.name}
             </Link>
           ))}
         </nav>
 
-        <div className="flex items-center space-x-4">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={openSearch}
-            title="Discover (Cmd+K)"
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <Search className="h-5 w-5" />
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          {now && <MoonGlyph date={now} size={22} className="mx-2 hidden sm:block" />}
+          <Button variant="ghost" size="icon" onClick={openSearch} aria-label="Search" title="Search (Ctrl or ⌘ + K)">
+            <Search className="size-5" />
           </Button>
-          <ThemeToggle />
+          <div className="hidden lg:block">
+            <ThemeToggle />
+          </div>
 
-          {session?.user ? (
-            <div className="hidden md:flex items-center gap-3">
+          {user ? (
+            <div className="hidden items-center lg:flex">
               <Link
                 href="/profile"
-                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                aria-label="Your profile"
+                title="Your profile"
+                className="grid size-11 place-items-center"
               >
-                <User className="h-4 w-4" />
-                {session.user.name ?? session.user.email}
+                <PersonAvatar
+                  person={{ id: user.id, name: user.name ?? null, avatarUrl: null }}
+                  className="size-8 rounded-sm"
+                />
               </Link>
-              <Button variant="ghost" size="sm" onClick={() => signOut()}>
-                <LogOut className="mr-1 h-4 w-4" />
-                Sign Out
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Sign out"
+                title="Sign out"
+                onClick={() => signOut({ callbackUrl: "/" })}
+              >
+                <LogOut className="size-5" />
               </Button>
             </div>
           ) : (
-            <Button asChild variant="outline" className="hidden md:inline-flex">
-              <Link href="/auth">Sign In</Link>
-            </Button>
+            status !== "loading" && (
+              <Button asChild className="hidden lg:inline-flex">
+                <Link href="/auth">Sign in</Link>
+              </Button>
+            )
           )}
 
           <Sheet open={isOpen} onOpenChange={setIsOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden">
-                <Menu className="h-5 w-5" />
-                <span className="sr-only">Toggle menu</span>
+              <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Menu">
+                <Menu className="size-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[300px] sm:w-[400px]">
-              <nav className="flex flex-col space-y-4">
-                {navigation.map((item) => (
+            <SheetContent side="right" className="w-full p-5 sm:max-w-sm">
+              <SheetTitle className="flex min-h-11 items-center"><Logo /></SheetTitle>
+              <SheetDescription className="sr-only">Pages, screen light and account</SheetDescription>
+              <nav aria-label="Main" className="flex flex-col">
+                {[...links, ...(user ? [{ name: "Profile", href: "/profile" }] : [])].map((item) => (
                   <Link
-                    key={item.name}
+                    key={item.href}
                     href={item.href}
-                    className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
                     onClick={() => setIsOpen(false)}
+                    aria-current={isCurrent(item.href) ? "page" : undefined}
+                    className="border-b py-4 font-display text-3xl tracking-tight aria-[current]:text-mark"
                   >
                     {item.name}
                   </Link>
                 ))}
-                {session?.user ? (
-                  <>
-                    <Link
-                      href="/profile"
-                      className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                      onClick={() => setIsOpen(false)}
-                    >
-                      Profile
-                    </Link>
-                    <Button
-                      variant="outline"
-                      className="mt-4"
-                      onClick={() => {
-                        setIsOpen(false)
-                        signOut()
-                      }}
-                    >
-                      Sign Out
-                    </Button>
-                  </>
+              </nav>
+              <div className="mt-auto space-y-3">
+                <ThemeToggle showLabels />
+                {user ? (
+                  <Button variant="outline" className="w-full" onClick={() => signOut({ callbackUrl: "/" })}>
+                    Sign out
+                  </Button>
                 ) : (
-                  <Button asChild className="mt-4">
-                    <Link href="/auth" onClick={() => setIsOpen(false)}>
-                      Sign In
-                    </Link>
+                  <Button asChild className="w-full">
+                    <Link href="/auth" onClick={() => setIsOpen(false)}>Sign in</Link>
                   </Button>
                 )}
-              </nav>
+              </div>
             </SheetContent>
           </Sheet>
         </div>

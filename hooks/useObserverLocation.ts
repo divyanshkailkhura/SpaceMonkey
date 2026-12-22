@@ -1,30 +1,15 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { DEFAULT_LOCATION } from "../constants";
+import { LOCATION_STORAGE_KEY, readSavedLocation } from "../lib/observer";
 import type { ObserverLocation } from "../types";
 
-const STORAGE_KEY = "spacemonkey-location";
-
 function loadCachedLocation(): ObserverLocation {
-  if (typeof window === "undefined") return DEFAULT_LOCATION;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (
-        typeof parsed.latitude === "number" &&
-        typeof parsed.longitude === "number" &&
-        typeof parsed.name === "string"
-      ) {
-        return { ...parsed, altitude: parsed.altitude ?? 10 };
-      }
-    }
-  } catch {}
-  return DEFAULT_LOCATION;
+  return readSavedLocation() ?? DEFAULT_LOCATION;
 }
 
 function saveLocation(loc: ObserverLocation) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(loc));
+    localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(loc));
   } catch {}
 }
 
@@ -89,7 +74,7 @@ export function useObserverLocation() {
   }, []);
 
   useEffect(() => {
-    if (!localStorage.getItem(STORAGE_KEY)) {
+    if (!localStorage.getItem(LOCATION_STORAGE_KEY)) {
       handleGeolocation(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

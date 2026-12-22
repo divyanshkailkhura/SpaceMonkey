@@ -2,6 +2,8 @@
 
 import { useMemo, useRef, useState, useCallback, useEffect } from "react";
 import { useSession } from "next-auth/react";
+import { Maximize2, Minimize2 } from "lucide-react";
+import { MapLoading } from "@/components/MapLoading";
 import { ControlsBar } from "@/components/ControlsBar";
 import { ErrorToast } from "@/components/ErrorToast";
 import { LocationDrawer } from "@/components/LocationDrawer";
@@ -16,7 +18,7 @@ import { getObjectDetails, getObjectName } from "@/utils/objectInfo";
 export default function Stellarium() {
   const { data: session } = useSession();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [drawerOpen, setDrawerOpen] = useState(true);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedObject, setSelectedObject] = useState<StelObject | null>(null);
   const [favoriteToast, setFavoriteToast] = useState<string | null>(null);
   const [favoriting, setFavoriting] = useState(false);
@@ -75,15 +77,15 @@ export default function Stellarium() {
 
   const handleToggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) {
-      document.exitFullscreen();
+      document.exitFullscreen().catch(() => {});
     } else {
-      document.documentElement.requestFullscreen();
+      document.documentElement.requestFullscreen().catch(() => {});
     }
   }, []);
 
   const handleAddToFavorites = useCallback(async (name: string, type: string) => {
     if (!session) {
-      setFavoriteToast("Sign in to favorite");
+      setFavoriteToast("Sign in to keep favourites");
       setTimeout(() => setFavoriteToast(null), 2000);
       return;
     }
@@ -96,12 +98,12 @@ export default function Stellarium() {
       });
       const json = await res.json();
       if (res.ok && json.data) {
-        setFavoriteToast("Added to Favorites!");
+        setFavoriteToast("Kept in your favourites");
       } else {
-        setFavoriteToast("Removed from Favorites");
+        setFavoriteToast("Removed from your favourites");
       }
     } catch {
-      setFavoriteToast("Failed to save favorite");
+      setFavoriteToast("Not saved. Try again.");
     } finally {
       setFavoriting(false);
     }
@@ -117,27 +119,19 @@ export default function Stellarium() {
         role="application"
       />
 
-      <button
-        onClick={handleToggleFullscreen}
-        aria-label={fullscreen ? "Exit full screen" : "Enter full screen"}
-        title={fullscreen ? "Exit full screen (Esc)" : "Enter full screen"}
-        className="fixed top-24 right-6 z-50 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-600/40 bg-slate-800/70 backdrop-blur-md text-slate-300 transition-colors hover:text-white hover:border-slate-500/60 hover:cursor-pointer"
-      >
-        {fullscreen ? (
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="4 14 10 14 10 20" /><polyline points="20 10 14 10 14 4" /><line x1="14" y1="10" x2="21" y2="3" /><line x1="3" y1="21" x2="10" y2="14" /></svg>
-        ) : (
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" /><line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" /></svg>
-        )}
-      </button>
-
-      {engineLoading && !stel && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/60">
-          <div className="flex flex-col items-center gap-4">
-            <div className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent" />
-            <p className="text-sm text-slate-400">Initializing star map...</p>
-          </div>
-        </div>
+      {!selectedObject && (
+        <button
+          type="button"
+          onClick={handleToggleFullscreen}
+          aria-label={fullscreen ? "Exit full screen" : "Enter full screen"}
+          title={fullscreen ? "Exit full screen (Esc)" : "Enter full screen"}
+          className="sky-panel absolute top-3 right-3 z-40 grid size-13 place-items-center transition-colors hover:bg-accent sm:top-4 sm:right-6"
+        >
+          {fullscreen ? <Minimize2 className="size-5" aria-hidden /> : <Maximize2 className="size-5" aria-hidden />}
+        </button>
       )}
+
+      {engineLoading && !stel && <MapLoading />}
 
       {errors.map((msg, i) => (
         <ErrorToast

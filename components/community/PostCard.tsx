@@ -1,14 +1,13 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
+import { Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Badge } from "@/components/ui/badge"
-import { CommunityBadge } from "@/components/community/CommunityBadge"
-import { ArrowDown, ArrowUp, MessageSquare, MoreHorizontal } from "lucide-react"
+import { PersonAvatar } from "@/components/PersonAvatar"
+import { VoteControl } from "@/components/community/VoteControl"
 import type { PostData } from "@/lib/shared-types"
-import { getInitials, timeAgo } from "@/lib/post-utils"
+import { CATEGORY_OPTIONS, timeAgo } from "@/lib/post-utils"
 
 interface PostCardProps {
   post: PostData
@@ -18,90 +17,86 @@ interface PostCardProps {
   disabled?: boolean
 }
 
+/** One ruled entry in the log: the votes in the margin, the words beside them. */
 export function PostCard({ post, onVote, onDelete, onTagClick, disabled }: PostCardProps) {
+  const [confirming, setConfirming] = useState(false)
+  const category = CATEGORY_OPTIONS.find((c) => c.value === post.category && c.value !== "OTHER")
+  const href = `/community/${post.id}`
+
   return (
-    <Card className="border-purple-800/20 bg-card/50 backdrop-blur-sm">
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3">
-            <Link href={`/profile/${post.author.id}`}>
-              <Avatar>
-                <AvatarImage src={post.author.avatarUrl ?? "/placeholder.svg"} alt={post.author.name ?? ""} />
-                <AvatarFallback>{getInitials(post.author.name)}</AvatarFallback>
-              </Avatar>
+    <article className="grid gap-x-6 border-t py-7 sm:grid-cols-[44px_minmax(0,1fr)]">
+      <VoteControl
+        score={post.score}
+        userVote={post.userVote}
+        onVote={(type) => onVote(post.id, type)}
+        disabled={disabled}
+        className="order-last -ml-3 sm:order-none sm:ml-0 sm:flex-col sm:self-start"
+      />
+
+      <div className="min-w-0">
+        <div className="meta flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Link href={`/profile/${post.author.id}`} className="flex min-h-11 items-center gap-2.5 text-foreground">
+            <PersonAvatar person={post.author} className="size-7 rounded-sm" />
+            <span className="ink-link">{post.author.name ?? "Unnamed observer"}</span>
+          </Link>
+          <time dateTime={post.createdAt}>{timeAgo(post.createdAt)}</time>
+          {post.community && (
+            <Link href={`/c/${post.community.slug}`} className="flex min-h-11 items-center">
+              <span className="ink-link">in {post.community.displayName}</span>
             </Link>
-            <div>
-              <CardTitle className="text-lg">{post.title}</CardTitle>
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Link href={`/profile/${post.author.id}`} className="hover:text-white">
-                  {post.author.name}
-                </Link>
-                <span>·</span>
-                <span>{timeAgo(post.createdAt)}</span>
-                {post.community && (
-                  <>
-                    <span>·</span>
-                    <CommunityBadge id={post.community.id} slug={post.community.slug} displayName={post.community.displayName} />
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
+          )}
+          {category && <span>{category.label}</span>}
+        </div>
+
+        <h2 className="mt-1 text-2xl leading-tight sm:text-3xl">
+          <Link href={href} className="transition-colors hover:text-mark">{post.title}</Link>
+        </h2>
+        <p className="mt-3 line-clamp-5 max-w-[68ch] whitespace-pre-wrap">{post.content}</p>
+
+        <div className="mt-3 flex flex-wrap items-center gap-x-5">
+          <Link href={href} className="flex min-h-11 items-center">
+            <span className="ink-link">
+              {post.commentCount} {post.commentCount === 1 ? "comment" : "comments"}
+            </span>
+          </Link>
+          {post.tags.map(({ tag }) =>
+            onTagClick ? (
+              <button
+                key={tag.id}
+                type="button"
+                onClick={() => onTagClick(tag.name)}
+                className="min-h-11 text-muted-foreground transition-colors hover:text-mark"
+              >
+                {tag.name}
+              </button>
+            ) : (
+              <span key={tag.id} className="text-muted-foreground">{tag.name}</span>
+            )
+          )}
           {onDelete && (
-            <Button variant="ghost" size="icon" onClick={() => onDelete(post.id)}>
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
+            <div className="ml-auto flex items-center gap-2">
+              {confirming ? (
+                <>
+                  <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>Keep post</Button>
+                  <Button variant="outline" size="sm" className="text-destructive" onClick={() => onDelete(post.id)}>
+                    Delete for good
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Delete “${post.title}”`}
+                  className="text-muted-foreground"
+                  onClick={() => setConfirming(true)}
+                >
+                  <Trash2 />
+                </Button>
+              )}
+            </div>
           )}
         </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="whitespace-pre-wrap">{post.content}</p>
-        {post.tags.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {post.tags.map((t) => (
-              <Badge
-                key={t.tag.id}
-                variant="outline"
-                className={onTagClick ? "cursor-pointer border-purple-500 text-purple-500 hover:bg-purple-500/10" : "border-purple-500 text-purple-500"}
-                onClick={onTagClick ? () => onTagClick(t.tag.name) : undefined}
-              >
-                {t.tag.name}
-              </Badge>
-            ))}
-          </div>
-        )}
-      </CardContent>
-      <CardFooter className="flex items-center justify-between">
-        <div className="flex items-center gap-6">
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => onVote(post.id, "UP")}
-              disabled={disabled}
-            >
-              <ArrowUp className={`h-4 w-4 ${post.userVote === "UP" ? "text-purple-500" : ""}`} />
-            </Button>
-            <span className="text-sm min-w-[2rem] text-center font-medium">{post.score}</span>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => onVote(post.id, "DOWN")}
-              disabled={disabled}
-            >
-              <ArrowDown className={`h-4 w-4 ${post.userVote === "DOWN" ? "text-purple-500" : ""}`} />
-            </Button>
-          </div>
-          <Button variant="ghost" size="sm" className="gap-1" asChild>
-            <Link href={`/community/${post.id}`}>
-              <MessageSquare className="h-4 w-4" />
-              {post.commentCount} Comments
-            </Link>
-          </Button>
-        </div>
-      </CardFooter>
-    </Card>
+      </div>
+    </article>
   )
 }

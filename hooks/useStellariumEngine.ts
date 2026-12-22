@@ -7,11 +7,21 @@ import {
 } from "../constants";
 import type { ObserverLocation, StelCore, StelEngine, StelObject } from "../types";
 
-function applyInitialObserver(core: StelCore, location: ObserverLocation) {
-  core.observer.latitude = location.latitude;
-  core.observer.longitude = location.longitude;
-  core.observer.altitude = location.altitude;
-  core.observer.location_name = location.name;
+const RADIANS_PER_DEGREE = Math.PI / 180;
+
+/** The app keeps places in degrees and metres; the engine's observer takes radians and `elevation`. */
+function applyLocation(core: StelCore, location: ObserverLocation) {
+  core.observer.latitude = location.latitude * RADIANS_PER_DEGREE;
+  core.observer.longitude = location.longitude * RADIANS_PER_DEGREE;
+  core.observer.elevation = location.altitude;
+}
+
+/** Opens on the sky rather than the field under it, with every constellation drawn and named. */
+function applyInitialView(core: StelCore) {
+  core.observer.pitch = 35 * RADIANS_PER_DEGREE;
+  core.constellations.lines_visible = true;
+  core.constellations.labels_visible = true;
+  core.constellations.show_only_pointed = false;
 }
 
 function registerDataSources(core: StelCore) {
@@ -21,8 +31,14 @@ function registerDataSources(core: StelCore) {
   });
 }
 
+/**
+ * Only call this once the engine has drawn a frame. It creates its renderer on the first one, and
+ * installing a font before that crashes the WASM with "memory access out of bounds".
+ */
 function applyFonts(engine: StelEngine) {
-  FONTS.forEach(({ name, url, scale }) => engine.setFont(name, url, scale));
+  FONTS.forEach(({ name, url, scale }) => {
+    engine.setFont(name, url, scale).catch((e) => console.warn(`Font "${name}" not loaded, using the engine's own:`, e));
+  });
 }
 
 interface UseStellariumEngineArgs {
@@ -59,11 +75,14 @@ export function useStellariumEngine({
   useEffect(() => {
     if (typeof window === "undefined") return;
 
+    let cancelled = false;
     const script = document.createElement("script");
     script.src = STELLARIUM_SCRIPT_SRC;
     script.async = true;
 
     script.onload = () => {
+      // Unmounted while loading: there is no canvas left to draw on.
+      if (cancelled) return;
       if (!window.StelWebEngine) {
         setError("Stellarium engine missing");
         return;
@@ -75,11 +94,17 @@ export function useStellariumEngine({
         translateFn: (_domain: string, str: string) => str,
         onReady: (engine: StelEngine) => {
           try {
-            applyInitialObserver(engine.core, initialLocationRef.current);
+            applyLocation(engine.core, initialLocationRef.current);
+            applyInitialView(engine.core);
             registerDataSources(engine.core);
-            applyFonts(engine);
 
+            let fontsApplied = false;
             engine.change((_obj: any, attr: string) => {
+              // "fps" changes from inside every drawn frame, so the first one means the renderer is there.
+              if (attr === "fps" && !fontsApplied) {
+                fontsApplied = true;
+                applyFonts(engine);
+              }
               if (attr === "hovered") return;
               setStel({ ...engine });
               if (attr === "selection") {
@@ -105,6 +130,7 @@ export function useStellariumEngine({
     document.body.appendChild(script);
 
     return () => {
+      cancelled = true;
       document.body.removeChild(script);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -119,10 +145,6 @@ export function useStellariumEngine({
 export function useSyncObserverLocation(stel: StelEngine | null, location: ObserverLocation) {
   useEffect(() => {
     if (!stel?.core?.observer) return;
-    const { observer } = stel.core;
-    observer.latitude = location.latitude;
-    observer.longitude = location.longitude;
-    observer.altitude = location.altitude;
-    observer.location_name = location.name;
+    applyLocation(stel.core, location);
   }, [stel, location]);
 }

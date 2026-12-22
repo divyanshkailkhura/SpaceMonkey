@@ -4,7 +4,7 @@
 All commands run from the repo root. The API lives in Next.js route handlers under `app/api/`.
 
 ## Setup
-- `git submodule update --init --recursive` — **required** before first run; the Stellarium Web Engine submodule lives at `public/stellarium-web-engine/`
+- `git submodule update --init --recursive` — optional; fetches the upstream Stellarium Web Engine source into `public/stellarium-web-engine/`. The app runs from the committed build in `public/stellarium-build/`.
 - `npm install`
 
 ## Commands
@@ -16,7 +16,7 @@ npm run lint       # ESLint v9 flat config (next/core-web-vitals + next/typescri
 There is **no** `npm test` or `npm run typecheck`. Lint is the only code-quality gate.
 
 ## Architecture
-- **Stellarium Web Engine** is a WASM submodule loaded via dynamic `<script>` injection in `hooks/useStellariumEngine.ts`. The engine has no published TypeScript types — the hand-crafted types in `types.ts` are the only source of truth for the engine's surface area.
+- **Stellarium Web Engine** is a prebuilt WASM bundle (`public/stellarium-build/`) loaded via dynamic `<script>` injection in `hooks/useStellariumEngine.ts`. The engine has no published TypeScript types — the hand-crafted types in `types.ts` are the only source of truth for the engine's surface area.
 - The Stellarium component is loaded at `/map` with `next/dynamic({ ssr: false })` — WASM cannot render server-side.
 - Location state (`useObserverLocation`) is decoupled from the engine. `useSyncObserverLocation` pushes location edits into the live engine observer.
 - The engine's `change` callback fires on every property update. `hovered` events are explicitly **filtered out** to avoid excessive re-renders.
@@ -36,12 +36,12 @@ There is **no** `npm test` or `npm run typecheck`. Lint is the only code-quality
 | `constants.ts` | Stellarium URIs, data sources, control toggles, default observer location |
 | `hooks/useStellariumEngine.ts` | Engine script injection, initialization, and change-event bridge |
 | `hooks/useObserverLocation.ts` | Manual/geolocate/city-search location state |
-| `components/Stellarium.tsx` | "use client" orchestrator — canvas, controls, location drawer, object info |
+| `components/stellarium.tsx` | "use client" orchestrator — canvas, controls, location drawer, object info |
 | `utils/objectInfo.ts` | Astronomical data extraction from selected `StelObject` |
 | `utils/wikipedia.ts` | Wikipedia API client for object summaries |
 | `lib/db.ts` | Prisma client via `getDb()` — handles IPv4 DNS resolution + Neon SNI |
 | `lib/auth.ts` | NextAuth config with credentials provider |
-| `middleware.ts` | Protects `/dashboard` and `/profile` via next-auth middleware |
+| `middleware.ts` | Protects `/dashboard`, `/profile`, `/community` and `/events` via next-auth middleware |
 
 ## Deployment
 - **Hosting**: Render (auto-deploys on push to `main`). Build command is `npm run build`.
@@ -52,6 +52,6 @@ There is **no** `npm test` or `npm run typecheck`. Lint is the only code-quality
 
 ## Conventions
 - `@/*` path alias maps to the frontend root (e.g. `@/components/ui/button`)
-- Dark theme is the default (set in `layout.tsx` via `next-themes`)
+- Dark theme is the default (set in `app/(app)/layout.tsx` via `next-themes`)
 - External APIs (Nominatim geocoding, Wikipedia) are called directly from the browser — no backend proxy
-- Submodule paths must remain in `public/` so Next.js serves them as static assets
+- Stellarium build and sky-data paths must remain in `public/` so Next.js serves them as static assets

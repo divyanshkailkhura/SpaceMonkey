@@ -41,7 +41,7 @@ export function CreateCommunityDialog({ open, onOpenChange, onCreated }: CreateC
       setDescription("");
       onCreated();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to create community");
+      setError(e instanceof Error ? e.message : "The community was not created. Try again.");
     } finally {
       setCreating(false);
     }
@@ -51,17 +51,17 @@ export function CreateCommunityDialog({ open, onOpenChange, onCreated }: CreateC
     <Dialog open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) setError(""); }}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Create a Community</DialogTitle>
+          <DialogTitle>Start a community</DialogTitle>
           <DialogDescription>
-            Create your own space for astronomy enthusiasts.
+            Members can post in it. You become its first moderator.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 py-4">
+        <div className="grid gap-5">
           <div className="space-y-2">
             <Label htmlFor="cname">Name</Label>
             <Input
               id="cname"
-              placeholder="Astrophotography"
+              placeholder="Lunar sketching"
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
@@ -70,18 +70,18 @@ export function CreateCommunityDialog({ open, onOpenChange, onCreated }: CreateC
             <Label htmlFor="cdesc">Description (optional)</Label>
             <Textarea
               id="cdesc"
-              placeholder="A community for sharing astrophotography..."
+              placeholder="What members post here"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
             />
           </div>
         </div>
-        {error && <p className="text-sm text-red-500 text-center">{error}</p>}
+        {error && <p role="alert" className="text-destructive">{error}</p>}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button onClick={handleCreate} disabled={creating || !name.trim()}>
-            {creating ? "Creating..." : "Create"}
+            {creating ? "Starting…" : "Start community"}
           </Button>
         </DialogFooter>
       </DialogContent>

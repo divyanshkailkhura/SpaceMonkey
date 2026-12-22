@@ -27,7 +27,6 @@ An interactive astronomy web application powered by the Stellarium Web Engine. E
 ## Getting Started
 
 ```bash
-git submodule update --init --recursive
 npm install
 cp .env .env.development   # or edit .env directly
 ```
@@ -40,10 +39,10 @@ Required env vars in `.env`:
 | `NEXTAUTH_SECRET` | Random key for JWT signing (generate with `openssl rand -base64 32`) |
 | `NEXTAUTH_URL` | `http://localhost:3000` for local dev |
 
-Apply migrations and start the dev server:
+Prisma commands, `npm run build` and `npm run start` read `.env`, while `npm run dev` prefers `.env.development`. If `.env` points at production, pass the dev URL explicitly when applying migrations:
 
 ```bash
-npx prisma migrate deploy
+DATABASE_URL="$(grep '^DATABASE_URL=' .env.development | cut -d= -f2- | tr -d '"')" npx prisma migrate deploy
 npm run dev
 ```
 
@@ -57,7 +56,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm run build` | Apply pending DB migrations, regenerate Prisma client, then production build |
 | `npm run lint` | ESLint (next/core-web-vitals + next/typescript) |
 | `npx prisma migrate dev --create-only --name <name>` | Generate a new migration from schema changes (dry-run, doesn't apply) |
-| `npx prisma migrate deploy` | Apply all unapplied migrations to the current database |
+| `npx prisma migrate deploy` | Apply all unapplied migrations to the database in `.env` (or a `DATABASE_URL` set in the shell) |
 | `npx prisma generate` | Regenerate Prisma client |
 
 ## Deployment
@@ -80,18 +79,20 @@ SpaceMonkey/
 │   │   ├── observations/   # Observation logs
 │   │   ├── favorites/      # Saved celestial objects
 │   │   └── stats/          # Global site stats
-│   ├── c/                  # Community-specific pages /c/[slug]
-│   ├── community/          # Community feed + post detail
-│   ├── dashboard/          # Protected dashboard
-│   ├── events/             # Celestial events calendar
-│   ├── map/                # Stellarium star map
-│   ├── profile/            # Own profile + public profiles /profile/[id]
-│   ├── search/             # Discover users, communities, posts
-│   └── auth/               # Login / register
+│   ├── (site)/             # Landing page, with its own root layout and CSS
+│   └── (app)/              # Everything else, sharing the app layout
+│       ├── home/           # "Tonight": sky conditions + followed posts
+│       ├── c/              # Community-specific pages /c/[slug]
+│       ├── community/      # Community feed + post detail
+│       ├── events/         # Events calendar by Moon phase
+│       ├── map/            # Stellarium star map
+│       ├── profile/        # Own profile + public profiles /profile/[id]
+│       ├── search/         # Discover users and communities
+│       └── auth/           # Login / register
 ├── components/             # React components (shadcn/ui + custom)
 │   ├── ui/                 # shadcn/ui primitives
-│   ├── community/          # PostCard, FeedSidebar, CommunityBadge, etc.
-│   ├── profile/            # FollowersDialog
+│   ├── community/          # PostCard, FeedSidebar, VoteControl, etc.
+│   ├── profile/            # Profile header, lists and dialogs
 │   └── ...
 ├── hooks/                  # Custom React hooks (Stellarium engine, location)
 ├── lib/                    # Prisma client, auth config, API helpers, shared types
