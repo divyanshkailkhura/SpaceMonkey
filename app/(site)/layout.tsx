@@ -18,7 +18,6 @@ export const metadata: Metadata = {
   metadataBase: siteUrl ? new URL(siteUrl) : undefined,
   title,
   description,
-  icons: { icon: { url: "/favicon.svg", type: "image/svg+xml" } },
   openGraph: { type: "website", title, description: "A live star map, a log for what you see, and people to share it with.", images: ["/share.jpg"] },
   twitter: { card: "summary_large_image" },
   other: { "site-kind": "software", "page-type": "software" },
